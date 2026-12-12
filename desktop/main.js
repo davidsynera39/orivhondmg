@@ -1,6 +1,7 @@
 // Orivon desktop: a native window onto the hosted app. No server or keys live in this app.
 const { app, BrowserWindow, WebContentsView, shell, Menu } = require("electron");
 const path = require("path");
+const fs = require("fs");
 
 const APP_URL = "https://orivonmentor.onrender.com";
 const APP_HOST = new URL(APP_URL).host;
@@ -42,6 +43,15 @@ function createWindow() {
   });
   wc.on("will-navigate", (e, url) => {
     if (!isAllowed(url)) { e.preventDefault(); shell.openExternal(url); }
+  });
+
+  // Desktop-only tweaks (side panel toggle, fixed panel, no landing page), added on top of the hosted site.
+  const css = fs.readFileSync(path.join(__dirname, "inject.css"), "utf8");
+  const js = fs.readFileSync(path.join(__dirname, "inject.js"), "utf8");
+  wc.on("dom-ready", () => {
+    if (!isAllowed(wc.getURL())) return;
+    wc.insertCSS(css).catch(() => {});
+    wc.executeJavaScript(js).catch(() => {});
   });
 
   const splashFile = path.join(__dirname, "splash.html");
